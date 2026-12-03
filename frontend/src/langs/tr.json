@@ -76,7 +76,10 @@
     "confirmPlaceholder": "Şifreyi tekrar gir",
     "passwordMismatch": "Şifreler eşleşmemiş",
     "showPassword": "Şifreyi göster",
-    "hidePassword": "Şifreyi gizle"
+    "hidePassword": "Şifreyi gizle",
+    "databaseDownTitle": "Veritabanına ulaşılamıyor",
+    "databaseDownBody": "Sunucu çalışıyor ama PostgreSQL kapalı ya da ayarları yanlış; bu yüzden kayıt ve giriş yapılamaz. PostgreSQL'i başlatın (Docker kullanmıyorsanız \"npm run standalone\" veritabanını kendisi açar).",
+    "databaseDownLink": "Kurulum rehberi"
   },
   "passwordStrength": {
     "weak": "Zayıf",

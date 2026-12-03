@@ -29,7 +29,7 @@ Get the latest version from the **[Releases page](https://github.com/fyildirim-d
 | Debian / Ubuntu / Pardus / Mint | `M3U-Editor-<version>-amd64.deb` | `sudo apt install ./M3U-Editor-*.deb` |
 | Fedora / RHEL / openSUSE | `M3U-Editor-<version>-x86_64.rpm` | `sudo dnf install ./M3U-Editor-*.rpm` |
 
-For a server installation see [Docker deployment](#docker-deployment). How the desktop app works, where it keeps your data and how to build it yourself is described in [Desktop application](#desktop-application-windows-and-linux).
+For a server installation see [Docker deployment](#docker-deployment), or [Running without Docker](#running-without-docker) for a single command that needs no database setup (Linux, Windows) and the Android/Termux steps. How the desktop app works, where it keeps your data and how to build it yourself is described in [Desktop application](#desktop-application-windows-and-linux).
 
 ## What's new in 1.11
 
@@ -230,6 +230,9 @@ docker compose exec api npm run make-admin -- <email>
 
 Append `--revoke` to the command to remove the privilege.
 
+Alternatively set `FIRST_USER_ADMIN=true`: the first account that registers while
+no administrator exists becomes one. `npm run standalone` turns this on by default.
+
 ## Registration and password recovery
 
 Set `ALLOW_REGISTRATION=false` to stop new accounts from being created. The default is `true` for backward compatibility. So a fresh install never locks itself out, the first user can register even when the flag is off while the `users` table is empty; registrations after the first user are rejected. The unauthenticated `GET /api/auth/registration-status` endpoint returns only the current state as `{ "allowed": boolean }`.
@@ -245,6 +248,78 @@ Append `--password <value>` to set a specific password. All of the user's active
 ```bash
 docker compose exec api npm run reset-password -- <email>
 ```
+
+## Running without Docker
+
+Docker is the recommended way to run the web version on a server, but it is not
+required. Pick the option that matches your machine.
+
+### One command, no database setup: `npm run standalone`
+
+Runs the **web version** (multi-user, sign-up and sign-in, reachable from the
+network) with the same bundled PostgreSQL the desktop app uses. There is no
+database to install, no user or database to create and no migration to run.
+
+```bash
+git clone https://github.com/fyildirim-debug/M3uEditor.git
+cd M3uEditor
+npm install
+cd frontend && npm install && npm run build && cd ..
+npm run standalone
+```
+
+Open `http://localhost:3000` (or `http://<server-ip>:3000` from another device)
+and register. Data — database, logos, backups and the generated secrets — lives
+in `data/standalone/`; back up that folder. Your `.env` still applies for
+`PORT`, `HOST`, `APP_URL`, `ALLOW_REGISTRATION`, `SMTP_*` and the other
+settings; database settings and secrets are generated when you do not set
+them. The **first account you register becomes the administrator**
+(`FIRST_USER_ADMIN`, on by default in standalone mode).
+
+Works on Linux (x64 and arm64, glibc) and Windows x64. Run it as a normal user,
+not root: PostgreSQL refuses to start as root. Put TLS in front of it the same
+way as for Docker (see [TLS is required](#tls-is-required-and-is-not-included))
+and set `APP_URL` to the public `https://` address.
+
+### Android (Termux)
+
+The bundled PostgreSQL does not run on Android, so use Termux's own package.
+`npm run standalone` prints these steps when it detects Termux.
+
+```bash
+pkg install nodejs-lts postgresql git
+mkdir -p $PREFIX/var/lib/postgresql
+initdb $PREFIX/var/lib/postgresql
+pg_ctl -D $PREFIX/var/lib/postgresql -l $PREFIX/var/lib/postgresql/server.log start
+createdb m3u_playlist_editor
+```
+
+In the project's `.env` set `DB_HOST=127.0.0.1`, `DB_USER=` your Termux user
+name (`whoami`) and an empty `DB_PASSWORD=`, then:
+
+```bash
+npm install
+cd frontend && npm install && npm run build && cd ..
+npm run migrate
+FRONTEND_DIST_DIR=frontend/dist npm start
+```
+
+After the phone restarts, start PostgreSQL again with the `pg_ctl ... start`
+line before `npm start`.
+
+### Your own PostgreSQL
+
+Install PostgreSQL 13 or newer, create a database and user, put them in `.env`
+(`DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASSWORD`), then
+`npm run migrate` and `FRONTEND_DIST_DIR=frontend/dist npm start` — the API then
+serves the built interface itself, no nginx needed.
+
+### "The database is not reachable"
+
+If sign-up or sign-in shows this banner (or the API answers
+`503 DATABASE_UNAVAILABLE`), the server is running but cannot reach PostgreSQL:
+it is not started, or `DB_*` points to the wrong place. The server log names the
+address it tried and the likely cause on start-up.
 
 ## Docker deployment
 

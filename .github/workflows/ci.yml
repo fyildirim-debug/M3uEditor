@@ -70,6 +70,32 @@ jobs:
           npm run check
           npm audit --audit-level=high
 
+      # Docker'siz web surumu: gomulu PostgreSQL ile tek komut. Acilmali, ilk
+      # kayit yonetici olmali ve Ctrl+C (SIGTERM) veritabanini da kapatmali.
+      - name: Smoke test standalone web server
+        env:
+          NODE_ENV: production
+          PORT: '3077'
+          STANDALONE_DATA_DIR: ${{ runner.temp }}/m3u-standalone
+        run: |
+          # CI'nin DB_*, JWT_* degerleri bu adimda kullanilmaz.
+          unset DB_HOST DB_PORT DB_NAME DB_USER DB_PASSWORD JWT_SECRET CREDENTIAL_ENCRYPTION_KEY
+          npm run standalone > standalone.log 2>&1 &
+          PID=$!
+          for i in $(seq 1 90); do
+            curl -sf http://127.0.0.1:3077/health && break
+            sleep 1
+          done
+          curl -sf http://127.0.0.1:3077/health || { cat standalone.log; exit 1; }
+          curl -sf http://127.0.0.1:3077/ | grep -q '<div id="app"' || { echo 'UI not served'; exit 1; }
+          curl -sf -X POST http://127.0.0.1:3077/api/auth/register \
+            -H 'content-type: application/json' \
+            -d '{"email":"ci@example.com","password":"StandaloneCi!12345"}' | grep -q '"is_admin":true'
+          kill -TERM $PID
+          wait $PID || true
+          if pgrep -f "m3u-standalone/pgdata" >/dev/null; then echo 'PostgreSQL left running'; exit 1; fi
+          tail -3 standalone.log
+
       - name: Check TR/EN translation parity
         run: node frontend/src/langs/check-parity.js
 

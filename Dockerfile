@@ -4,7 +4,9 @@ ENV NODE_ENV=production
 WORKDIR /app
 
 COPY --chown=node:node package.json package-lock.json ./
-RUN npm ci --omit=dev --ignore-scripts && npm cache clean --force
+# --omit=optional: gomulu PostgreSQL ikilileri yalnizca `npm run standalone`
+# (Docker'siz kurulum) icindir; imajda veritabani ayri bir servistir.
+RUN npm ci --omit=dev --omit=optional --ignore-scripts && npm cache clean --force
 
 COPY --chown=node:node src ./src
 COPY --chown=node:node knexfile.js ./
