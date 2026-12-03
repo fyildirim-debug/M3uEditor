@@ -29,10 +29,14 @@ class AuthService {
     const normalizedEmail = email.trim().toLowerCase();
     const createRegistration = async (connection) => {
       const passwordHash = await bcrypt.hash(password, SALT_ROUNDS);
+      // FIRST_USER_ADMIN: yonetici yokken kaydolan ilk hesap yonetici olur;
+      // make-admin komutuna erisimi olmayan kurulumlar (standalone) icin.
+      const makeAdmin = config.firstUserAdmin
+        && !(await connection('users').where({ is_admin: true }).first('id'));
       let user;
       try {
         [user] = await connection('users')
-          .insert({ email: normalizedEmail, password_hash: passwordHash })
+          .insert({ email: normalizedEmail, password_hash: passwordHash, ...(makeAdmin ? { is_admin: true } : {}) })
           .returning(['id', 'email', 'is_admin']);
       } catch (error) {
         if (error.code === '23505') throw createAppError('VALIDATION_ERROR', 'Bu e-posta adresi zaten kayıtlı');
@@ -44,7 +48,7 @@ class AuthService {
     };
 
     let registration;
-    if (config.allowRegistration) {
+    if (config.allowRegistration && !config.firstUserAdmin) {
       registration = await createRegistration(db);
     } else {
       registration = await db.transaction(async (trx) => {

@@ -18,7 +18,17 @@
           <p class="auth-subtitle">{{ isRegister ? t('auth.subtitleRegister') : t('auth.subtitleLogin') }}</p>
         </div>
 
-        <div v-if="error" class="auth-error">
+        <!-- Veritabani yoksa kayit/giris hic calismaz; nedeni ilk denemeden once soylenir (GitHub #2). -->
+        <div v-if="databaseDown" class="auth-error auth-db-down" role="alert">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/><path d="M3 12c0 1.66 4 3 9 3s9-1.34 9-3"/></svg>
+          <span>
+            <strong>{{ t('auth.databaseDownTitle') }}</strong><br>
+            {{ t('auth.databaseDownBody') }}
+            <a href="https://github.com/fyildirim-debug/M3uEditor#running-without-docker" target="_blank" rel="noopener noreferrer">{{ t('auth.databaseDownLink') }}</a>
+          </span>
+        </div>
+
+        <div v-if="error && !databaseDown" class="auth-error">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>
           {{ error }}
         </div>
@@ -93,11 +103,11 @@
 </template>
 
 <script setup>
-import { ref, computed, inject } from 'vue'
+import { ref, computed, inject, onMounted } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { useAuthStore } from '../stores/auth'
 import { useI18n } from '../langs/useI18n'
-import { apiErrorMessage } from '../utils/apiError'
+import { apiErrorMessage, apiErrorCode } from '../utils/apiError'
 import { isDesktop } from '../desktop'
 
 const { t } = useI18n()
@@ -110,6 +120,19 @@ const email = ref('')
 const password = ref('')
 const confirmPassword = ref('')
 const isRegister = ref(false)
+const databaseDown = ref(false)
+
+// Sunucu ayakta ama veritabani yoksa /health 503 + database: unavailable doner.
+onMounted(async () => {
+  if (isDesktop) return
+  try {
+    const response = await fetch('/health', { cache: 'no-store' })
+    if (response.status === 503) {
+      const body = await response.json().catch(() => ({}))
+      databaseDown.value = body?.database === 'unavailable'
+    }
+  } catch { /* sunucuya hic ulasilamiyor: form hatasi bunu soyler */ }
+})
 const loading = ref(false)
 const error = ref('')
 const showPass = ref(false)
@@ -156,6 +179,7 @@ async function handleSubmit() {
     }
     router.push(typeof route.query.redirect === 'string' ? route.query.redirect : '/dashboard')
   } catch (err) {
+    if (apiErrorCode(err) === 'DATABASE_UNAVAILABLE') databaseDown.value = true
     error.value = apiErrorMessage(err, t, 'toast.genericError')
   } finally {
     loading.value = false
@@ -164,6 +188,10 @@ async function handleSubmit() {
 </script>
 
 <style scoped>
+.auth-error.auth-db-down { align-items: flex-start; line-height: 1.5; background: var(--warning-soft, rgba(245,158,11,0.12)); border-color: rgba(245,158,11,0.35); color: var(--text-primary); }
+.auth-error.auth-db-down svg { color: var(--warning, #f59e0b); margin-top: 2px; }
+.auth-error.auth-db-down strong { color: var(--warning, #d97706); }
+.auth-error.auth-db-down a { color: inherit; text-decoration: underline; }
 .desktop-connecting { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; min-height: 60vh; color: var(--text-secondary); font-size: 14px; }
 .auth-page {
   min-height: 100vh; display: flex; align-items: center; justify-content: center;
@@ -241,8 +269,9 @@ async function handleSubmit() {
 .auth-error {
   display: flex; align-items: center; gap: 8px;
   background: var(--danger-soft); border: 1px solid rgba(239,68,68,0.2);
-  color: #fca5a5; padding: 12px 14px; border-radius: var(--radius);
+  color: var(--danger); padding: 12px 14px; border-radius: var(--radius);
   font-size: 13px; margin-bottom: 8px; animation: fadeIn 0.2s ease;
 }
+.auth-error svg { flex-shrink: 0; }
 .auth-footer { color: var(--text-muted); font-size: 11px; margin-top: 24px; }
 </style>

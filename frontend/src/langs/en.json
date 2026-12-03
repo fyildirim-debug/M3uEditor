@@ -76,7 +76,10 @@
     "confirmPlaceholder": "Re-enter your password",
     "passwordMismatch": "Passwords do not match",
     "showPassword": "Show password",
-    "hidePassword": "Hide password"
+    "hidePassword": "Hide password",
+    "databaseDownTitle": "The database is not reachable",
+    "databaseDownBody": "The server is running but PostgreSQL is down or misconfigured, so you cannot sign up or sign in. Start PostgreSQL (without Docker, \"npm run standalone\" starts its own database).",
+    "databaseDownLink": "Setup guide"
   },
   "passwordStrength": {
     "weak": "Weak",

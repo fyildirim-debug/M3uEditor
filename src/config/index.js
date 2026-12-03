@@ -69,6 +69,9 @@ const config = {
   },
   credentialEncryptionKey: encryptionKey,
   allowRegistration: process.env.ALLOW_REGISTRATION !== 'false',
+  // Kurulumdaki ilk kullanici yonetici olur (yonetici yokken kaydolan).
+  // `npm run standalone` acar; Docker'da isteyen FIRST_USER_ADMIN=true verir.
+  firstUserAdmin: String(process.env.FIRST_USER_ADMIN || '').toLowerCase() === 'true',
   allowPrivateNetworkUrls: process.env.ALLOW_PRIVATE_NETWORK_URLS === 'true',
   corsOrigins: (process.env.CORS_ORIGIN || process.env.APP_URL || '')
     .split(',')

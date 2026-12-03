@@ -58,6 +58,7 @@ services:
       UPLOAD_DIR: /app/data/logos
       JWT_EXPIRES_IN: ${JWT_EXPIRES_IN:-15m}
       ALLOW_REGISTRATION: ${ALLOW_REGISTRATION:-true}
+      FIRST_USER_ADMIN: ${FIRST_USER_ADMIN:-false}
       # Yerel bir yapay zeka saglayicisi kullanilacaksa true yapin.
       ALLOW_PRIVATE_NETWORK_URLS: ${ALLOW_PRIVATE_NETWORK_URLS:-false}
       SEARXNG_URL: ${SEARXNG_URL:-http://searxng:8080}

@@ -5,6 +5,39 @@ Versions follow the four-part scheme recorded in `.fy/version.json`.
 
 ## [Unreleased]
 
+### Added
+
+- **`npm run standalone`: the web version without Docker and without a
+  database setup** (GitHub #2). It starts the same bundled PostgreSQL as the
+  desktop app (`@embedded-postgres`, now an optional dependency that the Docker
+  image skips with `--omit=optional`), generates and keeps the secrets and the
+  database password in `data/standalone/`, applies migrations and serves the
+  built UI through `FRONTEND_DIST_DIR`. It is the ordinary multi-user web app —
+  sign-up and sign-in, reachable on the network, the desktop-only session
+  endpoint stays disabled. On Android/Termux, where the bundled binaries cannot
+  run, it prints the steps for Termux's own PostgreSQL instead; as root it
+  refuses with an explanation. CI starts it on every pull request and checks
+  that it serves the UI, that the first account becomes admin and that stopping
+  it also stops PostgreSQL.
+- `FIRST_USER_ADMIN=true` makes the first account registered while no
+  administrator exists an administrator (serialised with a table lock), for
+  installs that cannot run `make-admin`; standalone mode turns it on.
+- The sign-in / sign-up page checks `/health` and, when the database is not
+  reachable, says so up front with a link to the setup guide, instead of a
+  generic error after the first attempt (GitHub #2).
+- README: *Running without Docker* — standalone, Android (Termux) and your own
+  PostgreSQL. `start.sh` points to it when Docker is missing.
+
+### Fixed
+
+- Error messages on the sign-in page used light pink text that was hard to
+  read on the light theme.
+
+### Security
+
+- `cross-spawn` (critical, Windows command injection through batch files) is
+  updated in the development dependencies.
+
 ## [1.11.0.0] — 2026-11-22
 
 Desktop release for Windows and Linux, plus the fixes from the 2026-11-22 audit

@@ -181,6 +181,13 @@ arka uc `utilityProcess` icinde `server-entry.js` (gomulu PostgreSQL + Express).
   kullaniciyla acildi, ilk acilis/kalicilik/kill -9 sonrasi kurtarma/cikis
   sonrasi otomatik oturum test edildi. Windows yalnizca CI'da derlenir/test edilir.
 
+## Docker'siz web surumu
+`npm run standalone` (scripts/standalone.js): masaustundeki gomulu PostgreSQL
+yoneticisini (desktop/main/postgres.js) kullanir, veriler data/standalone/,
+FIRST_USER_ADMIN acik, root ve Termux'ta acik hata/talimat verir. Docker imaji
+gomulu PG'yi `--omit=optional` ile almaz. CI verify isinde duman testi var.
+Web surumu (Docker) aynen devam ediyor; masaustu degisiklikleri onu etkilemez.
+
 ## Dagitim notu
 `SEARXNG_SECRET` artik ZORUNLU (`openssl rand -hex 32`); Dokploy ortaminda
 tanimli degilse compose baslamaz. SearXNG imaji tarih etiketiyle sabit.

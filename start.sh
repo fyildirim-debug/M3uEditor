@@ -49,6 +49,8 @@ check_docker() {
   if ! command -v docker &>/dev/null; then
     echo -e "  ${RED}✗ Docker bulunamadı!${NC}"
     echo -e "  ${YELLOW}  Kurmak için: curl -fsSL https://get.docker.com | sudo sh${NC}"
+    echo -e "  ${YELLOW}  Docker'sız çalıştırmak için (veritabanını kendisi açar): npm run standalone${NC}"
+    echo -e "  ${YELLOW}  Android/Termux: README → \"Running without Docker\"${NC}"
     exit 1
   fi
 

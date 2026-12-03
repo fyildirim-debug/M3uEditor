@@ -66,6 +66,31 @@ describe('AuthService', () => {
       expect(isValid).toBe(true);
     });
 
+    it('makes the first account an administrator when FIRST_USER_ADMIN is on', async () => {
+      config.firstUserAdmin = true;
+      try {
+        for (const [existingAdmin, expected] of [[undefined, true], [{ id: 'admin-1' }, undefined]]) {
+          let insertedUser = null;
+          const trx = jest.fn((table) => ({
+            where: jest.fn(() => ({ first: jest.fn().mockResolvedValue(table === 'users' ? existingAdmin : undefined) })),
+            select: jest.fn(() => ({ first: jest.fn().mockResolvedValue(undefined) })),
+            insert: jest.fn((data) => {
+              if (table === 'users') insertedUser = data;
+              return { returning: jest.fn().mockResolvedValue([table === 'users' ? { id: 'u1', email: data.email, is_admin: Boolean(data.is_admin) } : { id: 's1', user_id: 'u1' }]) };
+            }),
+          }));
+          trx.raw = jest.fn().mockResolvedValue();
+          mockKnex.transaction = jest.fn(async (callback) => callback(trx));
+
+          await authService.register('first@example.com', 'password12345');
+          expect(trx.raw).toHaveBeenCalledWith(expect.stringMatching(/LOCK TABLE users/));
+          expect(insertedUser.is_admin).toBe(expected);
+        }
+      } finally {
+        config.firstUserAdmin = false;
+      }
+    });
+
     it('returns FORBIDDEN under the disabled flag once any user exists', async () => {
       config.allowRegistration = false;
       const trx = jest.fn(() => ({
